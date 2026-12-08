@@ -36,7 +36,7 @@ test('page and expanded disclosures pass axe', async ({ page }, testInfo) => {
 
 test('event and achievement images link to full-size images in a new window', async ({ page }) => {
   const imageLinks = page.locator('[data-event-image], [data-achievement-image]');
-  await expect(imageLinks).toHaveCount(4);
+  await expect(imageLinks).toHaveCount(2);
   for (const imageLink of await imageLinks.all()) {
     await expect(imageLink).toHaveAttribute('href', /^images\/events\/.+\.(jpg|png|webp)$/);
     await expect(imageLink).toHaveAttribute('target', '_blank');
@@ -45,7 +45,7 @@ test('event and achievement images link to full-size images in a new window', as
     // using the same sr-only wording as every other external link on the page.
     await expect(imageLink).toHaveAccessibleName(/opens in new window/i);
     // The image's own alt must reach the link name, not be masked by an aria-label.
-    await expect(imageLink).toHaveAccessibleName(/Joel|Faglier|Tyler|Dixon|Quincy|Evans|Tillman/i);
+    await expect(imageLink).toHaveAccessibleName(/Joel|Faglier|Quincy|Evans|Tillman|Malcolm|Wellmaker|Yannis/i);
   }
   await expect(page.locator('dialog')).toHaveCount(0);
 });
@@ -66,8 +66,8 @@ test('skip link, menu and focus indicators support keyboard use', async ({ page 
     await expect(toggle).toBeFocused();
     await expect(page.locator('#mobileMenu')).not.toBeVisible();
   }
-  await page.locator('[data-achievement-image]').focus();
-  expect(await page.locator('[data-achievement-image]').evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none');
+  await page.locator('[data-achievement-image]').first().focus();
+  expect(await page.locator('[data-achievement-image]').first().evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none');
   const links = selector => page.locator(selector).evaluateAll(nodes => nodes.map(el => ({ text: el.textContent.trim(), href: el.getAttribute('href') })));
   const primaryLinks = await links('[data-nav-link]');
   expect(primaryLinks).toEqual([
@@ -170,6 +170,9 @@ test('card order supports the marketing funnel', async ({ page }) => {
   await expect(jasonCard).toContainText('22–5 combined amateur and professional record');
   await expect(jasonCard).toContainText('Ironman triathlete');
   await expect(page.locator('#joel-faglier-ufc-debut h2')).toHaveText('Joel Faglier wins his UFC debut');
+  const quincySpotlight = page.locator('#quincy-evans-fury-126-spotlight');
+  await expect(quincySpotlight.locator('h2')).toHaveText('Quincy Evans Jr. moves to 6–0');
+  await expect(quincySpotlight.locator('dd')).toHaveText(['6–0', 'Win']);
   await expect(page.getByRole('heading', { name: 'Two UFC fighters. One Augusta foundation.' })).toBeVisible();
   await expect(page.getByText('UFC fighters got their start here', { exact: true })).toBeVisible();
   const ufcFighterCards = page.locator('[data-ufc-fighter]');
@@ -177,10 +180,6 @@ test('card order supports the marketing funnel', async ({ page }) => {
   await expect(ufcFighterCards.locator('h3')).toHaveText(['Malcolm Wellmaker', 'Joel Faglier']);
   await expect(ufcFighterCards.nth(0).locator('img')).toHaveAttribute('alt', /Malcolm/);
   await expect(ufcFighterCards.nth(1).locator('img')).toHaveAttribute('alt', /Joel/);
-  expect(await page.locator('#joel-faglier-ufc-debut, #joel-beach-worlds').evaluateAll(elements => elements.map(element => element.id))).toEqual([
-    'joel-faglier-ufc-debut',
-    'joel-beach-worlds',
-  ]);
   const highlightLinks = page.locator('#joel-faglier-ufc-debut a[href="https://www.ufc.com/video/161155"]');
   await expect(highlightLinks).toHaveCount(2);
   for (const link of await highlightLinks.all()) {
@@ -189,14 +188,11 @@ test('card order supports the marketing funnel', async ({ page }) => {
   }
   await expect(page.locator('#events')).toBeVisible();
   await expect(page.locator('[data-section-nav-link][href="#events"]')).toHaveCount(3);
-  await expect(page.locator('#events article')).toHaveCount(3);
-  expect(await page.locator('#events article').evaluateAll(events => events.map(event => event.id))).toEqual([
-    'joel-faglier-seminar-november-2026',
-    'tyler-dixon-scrap-7-november-2026',
-    'quincy-evans-fury-fc-126-december-2026',
-  ]);
-  await expect(page.locator('#tyler-dixon-scrap-7-november-2026')).toContainText('Tyler Dixon of Faglier\'s MMA vs. Jay Foreman of ANAX Collective');
-  await expect(page.locator('#quincy-evans-fury-fc-126-december-2026')).toContainText('Quincy Evans of Faglier\'s MMA vs. Shawn Tillman');
+  await expect(page.locator('#events article')).toHaveCount(1);
+  const upcomingFight = page.locator('#events article');
+  await expect(upcomingFight).toHaveAttribute('id', 'malcolm-wellmaker-ufc-335');
+  await expect(upcomingFight).toContainText('Malcolm “The Machine” Wellmaker vs. John Yannis');
+  await expect(upcomingFight.locator('time')).toHaveAttribute('datetime', '2026-12-12');
   await expect(page.locator('[data-membership-tiers]')).toHaveJSProperty('tagName', 'UL');
   await expect(page.locator('[data-membership-tiers] > li > h3')).toHaveText([
     '1 Discipline',
